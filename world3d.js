@@ -283,7 +283,8 @@ const pathX = z => Math.sin(z / 26) * 7;
   const sc = school(g); sc.position.set(0, HH - .6, HZ); sc.scale.setScalar(1.5);
   const cl = clouds(g, 15, 120, [-520, -180]);
   const owl = makeOwl(); g.add(owl); owl.scale.setScalar(1.3);
-  SETS.forest.cam = o => { const z = 24 - o.k * 18, p = [pathX(z), 3.6, z], n = o.i === 0 ? [.62, .38] : o.wide ? [.64, .46] : [.62, .84]; return [p, aim(p, T, n[0], n[1])]; };
+  SETS.forest.cam = o => { const z = 24 - (o.k + (o.sub || 0) * .16) * 18,   // 같은 자리에 머무는 장도 길을 조금씩 나아간다
+     p = [pathX(z), 3.6, z], n = o.i === 0 ? [.62, .38] : o.wide ? [.64, .46] : [.62, .84]; return [p, aim(p, T, n[0], n[1])]; };
   SETS.forest.tick = (t, o) => { cam.updateMatrixWorld(); cl.position.x = Math.sin(t * .02) * 30;
     if (o.i === 13 || o.i === 14) fly(owl, (k, v) => { camPt(v, .05 + k * .3, .6, 16); v.lerp(_s.set(T[0] - 8, T[1] - 16, T[2] + 12), Math.pow(k, 1.6)); v.y += Math.sin(k * PI) * 1.5; }, (t * .1) % 1, t);   // 컨택 메일: 학교 쪽으로
     else if (o.i === 0) fly(owl, (k, v) => camPt(v, -1.25 + k * 2.5, -.24 + Math.sin(k * 11) * .04, 30), (t * .07) % 1, t);
@@ -479,8 +480,24 @@ const pathX = z => Math.sin(z / 26) * 7;
   const owl = makeOwl(); owl.scale.setScalar(1.2); g.add(owl);
   const T1 = [SP[0], 4.4, SP[2]], T3 = [SP[0], 6.6, SP[2]], PS = [[-2, 3.6, 30], [-2.5, 3.7, 25.5], [-.5, 3.9, 24], [11.5, 3.6, 29]];
   const CAMS = [[PS[0], aim(PS[0], T1, .58, -.19)], [PS[1], aim(PS[1], T3, .66, .72)], [PS[2], aim(PS[2], T3, .64, .7)], [PS[3], aim(PS[3], T1, -.68, -.12)]];
+  // 마지막 장: 가까운 철길에 선 기차. 도비가 맨 뒤 난간에 타고 떠난다. (rig 안의 좌표 = 마지막 장 카메라에서 본 좌표)
+  const rig = G(g), RY = -2.85, RD = -11, TS = 1.2, X0 = 42.2, guideEl = document.getElementById('guide');
+  { _tc.position.set(...PS[3]); _tc.lookAt(...CAMS[3][1]); _tc.updateMatrixWorld(); rig.position.copy(_tc.position); rig.quaternion.copy(_tc.quaternion); }
+  rig.add(mk(b => { b.add(gBox(400, 3, 4.8), 0x8E8672, 0, RY - 1.5, RD, { c2: 0xB9AF96 }); for (const z of [1.18, -1.18]) b.add(gBox(400, .14, .12), 0x5A5F68, 0, RY + .07, RD + z * TS); for (let x = -70; x <= 70; x += 1.15) b.add(gBox(.32, .1, 3.3), 0x6B5340, x, RY + .04, RD); }));
+  const train2 = makeTrain(); train2.scale.setScalar(TS); train2.position.set(X0, RY, RD); rig.add(train2);
+  train2.add(mk(b => { const BLK = 0x25272D, GD = 0xE0B040; b.add(gBox(1.8, .2, 2.2), BLK, -33.8, 1.3, 0); b.add(gBox(1.8, .08, .08), GD, -33.8, 2.35, -1.05); for (const x of [-34.65, -33.0]) b.add(gBox(.08, 1, .08), GD, x, 1.85, -1.05); b.add(gBox(.08, .08, 2.18), GD, -34.66, 2.35, 0); b.add(gBox(.08, 1, .08), GD, -34.66, 1.85, 1.05); b.add(gBox(.5, .35, .35), 0xD23B32, -34.75, 1.75, 0, { k: 'lit' }); }));
+  rig.visible = false; let wasFin = false, f0 = 0, gone = false;
+  const relDobby = () => { if (!dobbyEl) return; const st = dobbyEl.style; st.translate = st.scale = st.transition = st.transformOrigin = st.visibility = ''; };
+  SETS.cross.leave = () => { wasFin = false; rig.visible = false; relDobby(); };
   SETS.cross.cam = o => CAMS[Math.min(3, o.k)];
-  SETS.cross.tick = (t, o) => { const x = -300 + ((t * 9) % 600); train.position.x = x; train.userData.roll(x / 1.3); train.userData.smoke(t, 1); cl.position.x = Math.sin(t * .02) * 30;
+  SETS.cross.tick = (t, o) => {
+    if (o.fin !== wasFin){ wasFin = o.fin; f0 = performance.now(); gone = false; if (!o.fin) relDobby(); }
+    rig.visible = o.fin; const el = (performance.now() - f0) / 1000; train.visible = !o.fin || el > 9;
+    if (o.fin){ const m = Math.max(0, el - 4.2), dx = m < 8 ? .55 * m * m : 35.2 + 8.8 * (m - 8); train2.position.x = X0 + dx; train2.userData.roll(dx / TS); train2.userData.smoke(t, clamp(m / 3));
+      if (dobbyEl){ rig.updateWorldMatrix(true, true); _a.set(-33.8, 1.42, .6); train2.localToWorld(_a); cam.updateMatrixWorld(); cam.worldToLocal(_a); const dep = Math.max(.1, -_a.z), ax = 640 + _a.x / (TH * dep) * 640, ay = 360 - _a.y / (TV * dep) * 360, sc = 2.9 * 360 / (TV * dep) / 223, st = dobbyEl.style;
+        st.transition = 'none'; st.transformOrigin = '50% 82%'; st.translate = `${(ax - 1100).toFixed(1)}px ${(ay - 522.4).toFixed(1)}px`; st.scale = sc.toFixed(3); st.visibility = ax > 1480 ? 'hidden' : ''; }
+      if (el > 10.5 && !gone){ gone = true; if (guideEl) guideEl.classList.add('off'); } }
+    const x = o.fin ? -150 + Math.max(0, el - 9) * 12 : -300 + ((t * 9) % 600); train.position.x = x; train.userData.roll(x / 1.3); train.userData.smoke(t, 1); cl.position.x = Math.sin(t * .02) * 30;
     sun.intensity = 1.5 + o.u * .45; hemi.intensity = 1.15 + o.u * .2;                                                       // 장이 넘어갈수록 밝아진다
     owl.visible = o.fin; if (o.fin){ cam.updateMatrixWorld(); fly(owl, (k, v) => { camPt(v, -.2 - k * .5, .1 + k * .5, 11); v.lerp(camPt(_s, -.9, .62, 150), k * k); }, (t * .1) % 1, t); } };   // 마지막 장: 다음 편지를 물고 숲 쪽으로
 }
@@ -495,7 +512,7 @@ const kind = s => { const ch = s.dataset.ch, t = s.dataset.title || '', div = s.
   return 'cross'; };
 const MAP = slides.map(s => kind(s));
 // 장마다: 그 장면 안에서 몇 번째 자리인가(k), 진행(u), 넓게 보이는 장인가(wide). 같은 자리에 머무는 장(data-same-scene)은 k가 늘지 않는다.
-const U = (() => { const cnt = {}, out = slides.map((s, i) => { const m = MAP[i]; if (!(m in cnt)) cnt[m] = 0; else if (!s.hasAttribute('data-same-scene')) cnt[m]++; return { i, k: cnt[m], u: 0, wide: s.matches('.divider,.cover,.finale'), fin: s.classList.contains('finale') }; });
+const U = (() => { const cnt = {}; let sub = 0; const out = slides.map((s, i) => { const m = MAP[i]; if (!(m in cnt)){ cnt[m] = 0; sub = 0; } else if (!s.hasAttribute('data-same-scene')){ cnt[m]++; sub = 0; } else sub++; return { i, k: cnt[m], sub, u: 0, wide: s.matches('.divider,.cover,.finale'), fin: s.classList.contains('finale') }; });
   out.forEach((o, i) => o.u = cnt[MAP[i]] ? o.k / cnt[MAP[i]] : 0); return out; })();
 Object.values(SETS).forEach(s => s.g.visible = false);
 
@@ -526,7 +543,7 @@ world.append(canvas, fade); world.classList.add('w3d');
 
 const bg = new THREE.Color();
 let last = performance.now();
-function giveUp(){ dead = true; world.classList.remove('w3d'); stage.classList.remove('dark3d'); canvas.remove(); fade.remove(); if (dobbyEl) dobbyEl.style.translate = ''; renderer.dispose(); window.world3d.dead = true; }
+function giveUp(){ dead = true; world.classList.remove('w3d'); stage.classList.remove('dark3d'); canvas.remove(); fade.remove(); if (dobbyEl){ const st = dobbyEl.style; st.translate = st.scale = st.transition = st.transformOrigin = st.visibility = ''; } renderer.dispose(); window.world3d.dead = true; }
 function frame(now){
   if (dead) return;
   const raw = now - last; frames++;
