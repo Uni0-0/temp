@@ -467,7 +467,7 @@ const pathX = z => Math.sin(z / 26) * 7;
   b.add(gCyl(.13, .2, 7.6, 6), 0x7A5A46, SP[0], 3.8, SP[2], { rz: .02, c2: 0x9A7556 }); b.add(gCone(.22, .5, 6), 0x5E4636, SP[0], 7.8, SP[2]);
   for (let k = 0; k < 6; k++) b.add(lumpy(gIco(1, 0), .2, k), 0x9A968C, SP[0] + Math.cos(k * 1.1) * .5, .2, SP[2] + Math.sin(k * 1.1) * .5, { s: R(.3, .5), c2: 0xC6C1B4 });
   b.build(g); instances(g, SHADOW, [shadowItem(SP[0], 0, SP[2], 1.3, SD)]);
-  [[0x1B7385, '연구소', -1, .12], [0x554596, '국가기관', 1, .34], [0x047857, '박사', 1, -.12]].forEach(([c, txt, dir, ry], i) => { const bd = G(g); bd.position.set(SP[0] + dir * .5, 6.6 - i * 1.42, SP[2] + .22); bd.rotation.set(0, ry, R(-.03, .03));
+  [[0x1B7385, '국가연구소', -1, .12], [0x554596, '기업연구소', 1, .34], [0x047857, '박사', 1, -.12]].forEach(([c, txt, dir, ry], i) => { const bd = G(g); bd.position.set(SP[0] + dir * .5, 6.6 - i * 1.42, SP[2] + .22); bd.rotation.set(0, ry, R(-.03, .03));
     const s = new THREE.Shape(); s.moveTo(-2.3, -.56); s.lineTo(1.7, -.56); s.lineTo(2.45, 0); s.lineTo(1.7, .56); s.lineTo(-2.3, .56); s.closePath(); const ge = new THREE.ExtrudeGeometry(s, { depth: .16, bevelEnabled: false }); ge.translate(1.4, 0, -.08); if (dir < 0) ge.scale(-1, 1, 1);
     bd.add(mk(bb => bb.add(ge, new THREE.Color(c).multiplyScalar(.72).getHex(), 0, 0, 0, { k: 'lit' }))); const lb = new THREE.Mesh(new THREE.PlaneGeometry(3.3, .94), label(txt, '#' + c.toString(16).padStart(6, '0'), 280, 80)); lb.position.set(dir * 1.25, 0, .1); bd.add(lb); });
   const fl = [], rk = [], FC = [0xffffff, 0xFFE27A, 0xF4A6C0, 0xC9B5F2].map(c => new THREE.Color(c));
